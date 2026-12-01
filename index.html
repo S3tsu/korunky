@@ -384,6 +384,30 @@ svg.gr text.b{fill:var(--ink);font-weight:600}
 
 .toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translate(-50%,140%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;box-shadow:var(--shadow);transition:transform .3s,visibility .3s;visibility:hidden;z-index:40;max-width:calc(100% - 32px);text-align:center}
 .verline{margin:8px 0 0;text-align:center;font-size:.75rem;color:var(--muted)}
+/* novinky: karta nad Dnes, tlačítko „Co je nového“ pod podtitulem, okno se všemi novinkami */
+.nov{display:flex;gap:12px;align-items:flex-start;padding:16px 18px;border-radius:18px;background:var(--gold-soft);border:1px solid color-mix(in srgb,var(--gold) 45%,var(--line));box-shadow:var(--shadow)}
+.nov[hidden],.nov-bell[hidden]{display:none}
+.nov-k{flex:0 0 auto}
+.nov-b{display:flex;flex-direction:column;gap:6px;min-width:0}
+.nov h2{font-size:1.15rem;text-wrap:balance}
+.nov p{margin:0;line-height:1.45}
+.nov .row{margin-top:4px}
+.nov-bell{grid-column:1/-1;justify-self:start;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.nov-bell:hover{border-color:var(--gold);background:var(--gold-soft)}
+.nov-dot{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--gold);color:var(--gold-ink);font-size:.78rem;display:inline-grid;place-items:center}
+.verline .link{min-height:44px;padding:0 4px;font-size:inherit}
+.nov-dlg{border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);padding:18px;width:min(560px,calc(100vw - 32px));max-height:min(80vh,720px);box-shadow:var(--shadow);scrollbar-color:var(--line) transparent}
+.nov-dlg::backdrop{background:rgba(10,20,15,.5)}
+.nov-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nov-top .x{border:0;background:none;width:44px;height:44px;font-size:1.5rem;color:var(--muted)}
+.nov-sub{font-size:1rem;margin:16px 0 0;color:var(--muted)}
+.nov-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.nov-list li{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;background:var(--surface2)}
+.nov-list li.new{background:var(--gold-soft);border-color:color-mix(in srgb,var(--gold) 45%,var(--line))}
+.nov-list h3{font-size:1.05rem}
+.nov-list p{margin:0;line-height:1.45}
+.nov-list .btn{align-self:flex-start}
+@media (max-width:420px){.nov-k{display:none}}
 .updbar{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:45;display:flex;gap:10px;align-items:center;width:min(520px,calc(100% - 24px));padding:10px 12px;border-radius:16px;background:var(--surface);border:1px solid var(--accent);box-shadow:var(--shadow)}
 .updbar p{margin:0;flex:1;font-weight:600}
 .updbar .x{border:0;background:none;width:44px;height:44px;font-size:1.4rem;color:var(--muted)}
@@ -455,6 +479,7 @@ a.src::before{content:"";width:16px;height:16px;margin-right:6px;flex:none;backg
     <p>Finance a ekonomie podle přednášek. Pár minut denně a korunky se sypou.</p>
   </header>
   <div class="install" id="instBar" hidden><p>Přidej si Korunky na plochu. Spustí se jako aplikace a fungují i bez internetu.</p><button type="button" class="btn primary" data-install>Přidat</button><button type="button" class="x" id="instX" aria-label="Skrýt">×</button></div>
+  <section class="nov" id="novBox" aria-live="polite" hidden></section>
   <section class="card today" id="today" aria-labelledby="todayH"></section>
   <section id="lesHub" aria-labelledby="lesH" hidden></section>
   <h2 class="sec-h">Předměty</h2>

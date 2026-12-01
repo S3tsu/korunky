@@ -1,5 +1,5 @@
 /* Korunky – logika aplikace. Při každém nasazení zvedni KR_VER tady i VER v sw.js (RRRRMMDDhhmm). */
-const KR_VER = '202612011859';
+const KR_VER = '202612011930';
 (function () {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -32,6 +32,7 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* plné nebo zakázané úložiště */ } }
 };
+const WAS_HERE = store.get('kr-p', null) !== null;   // používala Korunky už před touhle návštěvou (kvůli novinkám)
 const P = Object.assign({ cards: {}, days: {}, goal: 20, coins: 0, les: {}, best: {}, last: null, ui: {}, gdone: {} }, store.get('kr-p', {}));
 const save = () => store.set('kr-p', P);
 const pad = n => String(n).padStart(2, '0');
@@ -218,10 +219,10 @@ const FACTS = [
 ];
 function renderHub() {
   guilloche();
-  renderToday(); renderLesHub(); renderSubjects(); renderFact(); renderGamesHub(); renderStats(); renderBackup(); renderWeb();
+  renderNov(); renderToday(); renderLesHub(); renderSubjects(); renderFact(); renderGamesHub(); renderStats(); renderBackup(); renderWeb();
 }
 // číslo verze dole na každé stránce: podle něj se pozná, co kdo má v telefonu
-$$('main.wrap').forEach(m => m.insertAdjacentHTML('beforeend', `<p class="verline">Korunky v${KR_VER}</p>`));
+$$('main.wrap').forEach(m => m.insertAdjacentHTML('beforeend', `<p class="verline">Korunky v${KR_VER}${m.id === 'hub' ? ' · <button type="button" class="link" id="novAll" data-nov="list">Co je nového</button>' : ''}</p>`));
 function renderToday() {
   const n = P.days[today()] || 0, g = P.goal, due = CARDS.filter(isDue), st = streak(), anySeen = CARDS.some(c => seen(c.id));
   const hr = new Date().getHours(), hi = hr < 9 ? 'Dobré ráno' : hr < 18 ? 'Ahoj' : 'Dobrý večer';
@@ -1182,6 +1183,66 @@ document.addEventListener('click', async e => {
 
 // vývojová pomůcka jen s ?kontrola v adrese (náhledy maskota), uživatelkám se nic nespouští
 if (/[?&]kontrola/.test(location.search)) window.KRDEV = { kacka, whyStep, CARDS, judgeTerm };
+
+/* ==================== NOVINKY ==================== */
+/* Co přibylo v Korunkách, s odkazem rovnou na místo. Při nasazení novinky přidej záznam NAVRCH: id se nikdy nemění,
+   d = datum nasazení, t = nadpis, x = text, go = routa (#p/předmět/režim/téma/lekce), goT = text tlačítka.
+   Na úvodu karta s nejnovější nepřečtenou novinkou (nejvýš 14 dní) a tlačítko „Co je nového“ s počtem nepřečtených
+   (nejvýš 30 dní). Otevřením seznamu se přečtou. Všechny novinky jdou otevřít i odkazem u čísla verze na úvodu.
+   Přečtená id v kr-nov (jen v tomhle prohlížeči). Kdo přišla poprvé až po novince, tu jako novou neuvidí. */
+const NOVINKY = [
+  { id: 'dane-zakony', d: '2026-12-01', t: 'Daně: DPPO, DPH a jak se vyznat v zákonech', x: 'Tři nová témata podle zákonů ve znění k 1. 1. 2026: daň z příjmů právnických osob, DPH a orientace v zákonech s mapami paragrafů a cvičením „V kterém paragrafu najdeš…?“. Sedm nových lekcí, příklady na DPPO, zálohy a DPH v Počítej a u starších karet odkazy na paragrafy.', go: '#p/dane/lekce/p4/l4', goT: 'Otevřít lekci o DPPO' },
+  { id: 'napis-proc', d: '2026-10-21', t: 'Napiš, Proč? a Kačka v předmětech', x: 'Režim Napiš (pojem podle definice), u chyby rozbalovací Proč? s krokem lekce, další lekce na úvodu, kontrola faktů proti přednáškám a Kačka v oblečku podle předmětu.', go: '#navod', goT: 'Jak to funguje' },
+  { id: 'start', d: '2026-10-16', t: 'Korunky jsou tady', x: 'Lekce, studium, kartičky, příklady s výpočetním listem, test nanečisto, memy a Herna pro ÚDE, PE, Právo a Daně.' }
+];
+const NOV = store.get('kr-nov', null) || { s: [], f: WAS_HERE ? 0 : Date.now() };   // nová návštěvnice: dřívější novinky pro ni nejsou nové
+if (!Array.isArray(NOV.s)) NOV.s = [];
+store.set('kr-nov', NOV);
+const novTs = x => new Date(x.d + 'T12:00:00').getTime();
+const novUnseen = days => NOVINKY.filter(x => !NOV.s.includes(x.id) && novTs(x) > NOV.f && Date.now() - novTs(x) < days * 864e5);
+const novSeen = ids => { ids.forEach(id => { if (!NOV.s.includes(id)) NOV.s.push(id); }); NOV.s = NOV.s.slice(-200); store.set('kr-nov', NOV); };
+const novDt = x => { const [, m, d] = x.d.split('-'); return `${+d}. ${+m}.`; };
+const novWord = n => n === 1 ? 'novinka' : n < 5 ? 'novinky' : 'novinek';
+function renderNov() {
+  // karta nad Dnes: jen nejnovější novinka, kterou ještě neviděla
+  const box = $('#novBox'), x = NOVINKY[0], on = !!x && novUnseen(14).includes(x);
+  if (box) {
+    box.hidden = !on;
+    box.innerHTML = on ? `<div class="nov-k">${kacka(64, '', { pose: 'hura', stars: 2 })}</div><div class="nov-b"><span class="eyebrow">Nové v Korunkách · ${novDt(x)}</span><h2>${esc(x.t)}</h2><p>${esc(x.x)}</p>
+      <div class="row">${x.go ? `<button type="button" class="btn primary" data-nov="go" data-v="${x.id}">${esc(x.goT || 'Otevřít')}</button>` : ''}<button type="button" class="btn" data-nov="x" data-v="${x.id}">Skrýt</button></div></div>` : '';
+  }
+  // „Co je nového“ pod podtitulem úvodu, jen když je něco nepřečteného
+  let b = $('#novBell'); const n = novUnseen(30).length;
+  if (!n) { if (b) b.hidden = true; return; }
+  if (!b) { const p = $('#hub .hub-head p'); if (!p) return; p.insertAdjacentHTML('afterend', '<button type="button" class="nov-bell" id="novBell" data-nov="list"></button>'); b = $('#novBell'); }
+  b.hidden = false;
+  b.innerHTML = `Co je nového<span class="nov-dot" aria-hidden="true">${n}</span>`;
+  b.setAttribute('aria-label', `Co je nového, ${n} ${novWord(n)}`);
+}
+function novList() {
+  // okno: nepřečtené nahoře, pod nimi všechny starší; otevřením je všechno přečtené
+  const U = novUnseen(30), rest = NOVINKY.filter(x => !U.includes(x));
+  let d = $('#novDlg');
+  if (!d) { document.body.insertAdjacentHTML('beforeend', '<dialog class="nov-dlg" id="novDlg" aria-labelledby="novDlgH"></dialog>'); d = $('#novDlg'); }
+  const li = (x, nw) => `<li${nw ? ' class="new"' : ''}><span class="eyebrow">${novDt(x)}${nw ? ' · <b>nové</b>' : ''}</span><h3>${esc(x.t)}</h3><p>${esc(x.x)}</p>${x.go ? `<button type="button" class="btn" data-nov="go" data-v="${x.id}">${esc(x.goT || 'Otevřít')}</button>` : ''}</li>`;
+  d.innerHTML = `<div class="nov-top"><h2 id="novDlgH">Co je nového</h2><button type="button" class="x" data-nov="close" aria-label="Zavřít">×</button></div>
+    ${U.length ? `<ol class="nov-list">${U.map(x => li(x, true)).join('')}</ol>` : '<p class="aside">Všechno už znáš. Tady je přehled, co kdy přibylo.</p>'}
+    ${rest.length ? `${U.length ? '<h3 class="nov-sub">Dřív</h3>' : ''}<ol class="nov-list">${rest.map(x => li(x, false)).join('')}</ol>` : ''}`;
+  if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+  d.querySelector('[data-nov="close"]').focus();
+  novSeen(U.map(x => x.id));
+}
+function novClose() { const d = $('#novDlg'); if (d && d.open) { if (d.close) d.close(); else d.removeAttribute('open'); } }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-nov]');
+  if (!b) { if (e.target.id === 'novDlg') novClose(); return; }   // klik na pozadí okna
+  const a = b.dataset.nov, x = NOVINKY.find(n => n.id === b.dataset.v);
+  if (a === 'list') return novList();
+  if (a === 'close') return novClose();
+  if (a === 'x' && x) { novSeen([x.id]); renderNov(); return; }
+  if (a === 'go' && x) { novSeen([x.id]); novClose(); renderNov(); location.hash = x.go; }
+});
+document.addEventListener('close', e => { if (e.target.id === 'novDlg') { renderNov(); const f = $('#novBell:not([hidden])') || $('#novAll'); if (f) f.focus(); } }, true);
 
 /* ---------- start ---------- */
 route();
