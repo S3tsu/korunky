@@ -1,5 +1,5 @@
 /* Korunky – logika aplikace. Při každém nasazení zvedni KR_VER tady i VER v sw.js (RRRRMMDDhhmm). */
-const KR_VER = '202610210415';
+const KR_VER = '202612011859';
 (function () {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];

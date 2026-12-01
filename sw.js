@@ -1,6 +1,6 @@
 /* Korunky – offline režim. Stránka: nejdřív síť (vždy nejnovější verze), bez signálu nebo při pomalé síti (3 s) z mezipaměti.
    Při každém nasazení zvedni VER tady i KR_VER v app.js. */
-const VER = '202610210415';
+const VER = '202612011859';
 const CORE = 'kr-core-' + VER, RT = 'kr-rt-v1';
 const PRE = ['./', 'app.js', 'predmety/ude.js', 'predmety/pe.js', 'predmety/pravo.js', 'predmety/dane.js',
   'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'icon-180.png', 'icon-32.png', 'favicon.svg'];
